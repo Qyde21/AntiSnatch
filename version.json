@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "4.2",
+  "versionCode": 7,
+  "versionName": "4.3",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 4.2: Direct Catbox public live image link sharing for emergency SMS, enhanced photo upload speed, and performance optimizations."
+  "releaseNotes": "Version 4.3: Guaranteed live Catbox photo link delivery on every emergency SMS alert with synchronous pre-SMS upload fallback."
 }

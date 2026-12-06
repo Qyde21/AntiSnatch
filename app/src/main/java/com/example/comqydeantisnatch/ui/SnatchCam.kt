@@ -128,7 +128,7 @@ object SnatchCam {
         }
     }
 
-    private fun uploadPhotoToCatbox(file: File): String? {
+    fun uploadPhotoToCatbox(file: File): String? {
         val boundary = "*****" + System.currentTimeMillis() + "*****"
         val twoHyphens = "--"
         val lineEnd = "\r\n"

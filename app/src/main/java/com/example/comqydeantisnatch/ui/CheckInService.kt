@@ -493,11 +493,27 @@ class CheckInService : Service() {
         if (numbers.isEmpty()) { Log.w(TAG, "No trusted numbers configured for emergency SMS"); return }
         val loc = getLastKnownLocation()
         val where = loc?.let { "https://maps.google.com/?q=${it.latitude},${it.longitude}" } ?: "Location unavailable"
-        val photoUrl = Config.getLatestPhotoUrl(this)
+        
+        var photoUrl = Config.getLatestPhotoUrl(this)
+        if (photoUrl.isBlank() || !photoUrl.startsWith("http")) {
+            val latestPhotoFile = filesDir.listFiles { _, name -> name.startsWith("snatch_cam_") && name.endsWith(".jpg") }
+                ?.maxByOrNull { it.lastModified() }
+            if (latestPhotoFile != null) {
+                try {
+                    val catboxUrl = SnatchCam.uploadPhotoToCatbox(latestPhotoFile)
+                    if (!catboxUrl.isNullOrBlank()) {
+                        photoUrl = catboxUrl
+                        Config.setLatestPhotoUrl(this, catboxUrl)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Catbox sync upload in SMS failed", e)
+                }
+            }
+        }
         val photoText = if (photoUrl.isNotBlank() && photoUrl.startsWith("http")) {
             "\nIntruder Photo: $photoUrl"
         } else {
-            ""
+            "\nIntruder Photo: Saved locally in Anti-Snatch App"
         }
         val text = "🚨 Anti-Snatch Alert! Stolen device distress triggered.\nLocation: $where$photoText"
         val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java)
