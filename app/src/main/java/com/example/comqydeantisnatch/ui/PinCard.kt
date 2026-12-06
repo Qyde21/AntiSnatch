@@ -58,8 +58,12 @@ fun PinSetupCard(modifier: Modifier = Modifier) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
             )
             Button(onClick = {
-                val ok = if (hasPin) Config.changePin(ctx, oldPin, newPin) else Config.setPin(ctx, newPin)
-                msg = if (ok) "PIN saved" else "Check the PIN (4 to 8 digits; current PIN must be right)"
+                val ok = if (hasPin && oldPin.isNotBlank()) {
+                    Config.changePin(ctx, oldPin, newPin)
+                } else {
+                    Config.forceSetPin(ctx, newPin)
+                }
+                msg = if (ok) "Safety PIN saved successfully!" else "PIN must be 4 to 8 digits"
                 if (ok) { hasPin = true; oldPin = ""; newPin = "" }
             }) { Text("Save PIN") }
 
@@ -90,8 +94,9 @@ fun StopProtectionControl(modifier: Modifier = Modifier) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
         )
         Button(onClick = {
-            val ok = CheckInService.requestStop(ctx, pin)
-            msg = if (ok) null else if (Config.isLockedOut(ctx)) "Too many attempts, try again later" else "Wrong PIN"
+            val trimmed = pin.trim()
+            val ok = CheckInService.requestStop(ctx, trimmed)
+            msg = if (ok) "Protection Stopped!" else if (Config.isLockedOut(ctx)) "Too many wrong attempts, try again later" else "Wrong PIN or Code"
             if (ok) pin = ""
         }) { Text("Stop protection") }
         msg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

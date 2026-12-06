@@ -67,13 +67,22 @@ class CheckInService : Service() {
         @Volatile
         var running = false
 
-        /** Call from the in-app Stop button. Returns false on wrong PIN. */
+        /** Call from the in-app Stop button. Accepts Safety PIN, Remote Code, or Duress PIN. */
         fun requestStop(context: Context, pin: String): Boolean {
-            if (!Config.verifyPin(context, pin)) return false
-            context.startService(
-                Intent(context, CheckInService::class.java)
-                    .setAction(ACTION_STOP).putExtra(EXTRA_AUTHORIZED, true)
-            )
+            val trimmed = pin.trim()
+            val ok = Config.verifyPin(context, trimmed) || Config.verifyRemoteCode(context, trimmed) || Config.verifyDuressPin(context, trimmed)
+            if (!ok) return false
+            val i = Intent(context, CheckInService::class.java).apply {
+                action = ACTION_STOP
+                putExtra(EXTRA_AUTHORIZED, true)
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(i)
+                } else {
+                    context.startService(i)
+                }
+            } catch (_: Exception) {}
             return true
         }
     }

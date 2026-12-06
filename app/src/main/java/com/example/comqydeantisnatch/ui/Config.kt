@@ -61,9 +61,8 @@ object Config {
 
     private fun validFormat(pin: String) = pin.length in 4..8 && pin.all(Char::isDigit)
 
-    /** First-time set. Use changePin() once a PIN exists. */
-    fun setPin(c: Context, pin: String): Boolean {
-        if (hasPin(c) || !validFormat(pin)) return false
+    fun forceSetPin(c: Context, pin: String): Boolean {
+        if (!validFormat(pin)) return false
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         prefs(c).edit()
             .putString(KEY_PIN_SALT, salt.joinToString("") { "%02x".format(it) })
@@ -74,10 +73,16 @@ object Config {
         return true
     }
 
+    /** First-time set. Use changePin() once a PIN exists. */
+    fun setPin(c: Context, pin: String): Boolean {
+        if (hasPin(c) || !validFormat(pin)) return false
+        return forceSetPin(c, pin)
+    }
+
     fun changePin(c: Context, oldPin: String, newPin: String): Boolean {
         if (!verifyPin(c, oldPin) || !validFormat(newPin)) return false
         prefs(c).edit().remove(KEY_PIN_HASH).remove(KEY_PIN_SALT).apply()
-        return setPin(c, newPin)
+        return forceSetPin(c, newPin)
     }
 
     fun isLockedOut(c: Context) = System.currentTimeMillis() < prefs(c).getLong(KEY_LOCKED_UNTIL, 0L)
