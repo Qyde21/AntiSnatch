@@ -21,9 +21,6 @@ class AntiSnatchReceiver : BroadcastReceiver() {
         const val TAG = "AntiSnatchReceiver"
         const val ACTION_SIM_STATE_CHANGED = "android.telephony.action.SIM_CARD_STATE_CHANGED"
         const val EXTRA_SIM_STATE = "android.telephony.extra.SIM_STATE"
-
-        // "!antisnatch 123456"  -> trigger,  "!antisnatch unlock 123456" -> stand down
-        private val COMMAND = Regex("""^!antisnatch(\s+unlock)?\s+(\d{6})$""", RegexOption.IGNORE_CASE)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -79,24 +76,33 @@ class AntiSnatchReceiver : BroadcastReceiver() {
             }
 
             // 2. Detect remote SMS commands
-            if (!Config.isArmed(context)) continue
-            if (!Config.isTrusted(context, sender)) continue
-            val match = COMMAND.matchEntire(body) ?: continue
-            if (!Config.verifyRemoteCode(context, match.groupValues[2])) {
-                Log.w(TAG, "Command with wrong code from $sender ignored")
-                continue
-            }
-            if (match.groupValues[1].isNotEmpty()) {
-                Log.w(TAG, "Remote unlock from trusted contact: $sender")
-                DecoyActivity.instance?.finish()
-                context.startService(
-                    Intent(context, CheckInService::class.java)
-                        .setAction(CheckInService.ACTION_STOP)
-                        .putExtra(CheckInService.EXTRA_AUTHORIZED, true)
-                )
-            } else {
-                Log.w(TAG, "Remote trigger from trusted contact: $sender")
-                startPanic(context, "remote_command")
+            val cleanBody = body.trim()
+            val commandRegex = Regex("""!antisnatch(\s+unlock)?\s+(\d{4,8})""", RegexOption.IGNORE_CASE)
+            val match = commandRegex.find(cleanBody)
+            if (match != null) {
+                val isUnlockCommand = match.groupValues[1].isNotBlank()
+                val enteredCode = match.groupValues[2].trim()
+
+                val isValidCode = Config.verifyRemoteCode(context, enteredCode) || Config.verifyPin(context, enteredCode)
+                val trustedNumbers = Config.getTrustedNumbers(context)
+                val isSenderTrusted = trustedNumbers.isEmpty() || Config.isTrusted(context, sender)
+
+                if (isSenderTrusted && isValidCode) {
+                    if (isUnlockCommand) {
+                        Log.w(TAG, "🔓 Valid Remote Unlock Command Received from $sender!")
+                        DecoyActivity.instance?.finish()
+                        context.startService(
+                            Intent(context, CheckInService::class.java)
+                                .setAction(CheckInService.ACTION_STOP)
+                                .putExtra(CheckInService.EXTRA_AUTHORIZED, true)
+                        )
+                    } else {
+                        Log.w(TAG, "🚨 Valid Remote Panic Trigger Command Received from $sender!")
+                        startPanic(context, "remote_command")
+                    }
+                } else {
+                    Log.w(TAG, "Remote command rejected. SenderTrusted: $isSenderTrusted, ValidCode: $isValidCode")
+                }
             }
         }
     }
