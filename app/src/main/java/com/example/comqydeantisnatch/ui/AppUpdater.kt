@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -119,6 +120,81 @@ object AppUpdater {
         return (checkForUpdateResult(versionJsonUrl, authToken) as? CheckResult.Success)?.info
     }
 
+    suspend fun downloadApkDirect(
+        context: Context,
+        apkUrl: String,
+        onProgress: (Int) -> Unit,
+        onComplete: (File?) -> Unit
+    ) = withContext(Dispatchers.IO) {
+        try {
+            val fileName = "AntiSnatch_Update.apk"
+            val file = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), fileName)
+            if (file.exists()) file.delete()
+
+            val url = URL(apkUrl)
+            val connection = url.openConnection() as HttpURLConnection
+            connection.connectTimeout = 15000
+            connection.readTimeout = 30000
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14)")
+            connection.setRequestProperty("Accept", "application/vnd.android.package-archive, */*")
+            connection.instanceFollowRedirects = true
+
+            val responseCode = connection.responseCode
+            if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_MOVED_TEMP || responseCode == 302) {
+                val contentLength = connection.contentLength
+                val fos = FileOutputStream(file)
+                val input = connection.inputStream
+                val buffer = ByteArray(8192)
+                var bytesRead: Int
+                var totalRead = 0L
+                var lastProgress = -1
+
+                try {
+                    while (input.read(buffer).also { bytesRead = it } != -1) {
+                        fos.write(buffer, 0, bytesRead)
+                        totalRead += bytesRead
+                        if (contentLength > 0) {
+                            val progress = ((totalRead * 100) / contentLength).toInt()
+                            if (progress != lastProgress) {
+                                lastProgress = progress
+                                withContext(Dispatchers.Main) { onProgress(progress) }
+                            }
+                        }
+                    }
+                } finally {
+                    try { fos.close() } catch (_: Exception) {}
+                    try { input.close() } catch (_: Exception) {}
+                }
+
+                withContext(Dispatchers.Main) {
+                    onComplete(file)
+                    installApk(context, file)
+                }
+            } else {
+                withContext(Dispatchers.Main) {
+                    onComplete(null)
+                    openBrowserFallback(context, apkUrl)
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            withContext(Dispatchers.Main) {
+                onComplete(null)
+                openBrowserFallback(context, apkUrl)
+            }
+        }
+    }
+
+    private fun openBrowserFallback(context: Context, url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {}
+    }
+
     fun downloadAndInstall(context: Context, apkUrl: String) {
         try {
             val fileName = "AntiSnatch_Update.apk"
@@ -128,6 +204,8 @@ object AppUpdater {
             val request = DownloadManager.Request(Uri.parse(apkUrl))
                 .setTitle("Anti-Snatch Update")
                 .setDescription("Downloading latest version...")
+                .addRequestHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14)")
+                .addRequestHeader("Accept", "application/vnd.android.package-archive, */*")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationUri(Uri.fromFile(file))
                 .setAllowedOverMetered(true)
@@ -136,7 +214,6 @@ object AppUpdater {
             val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             val downloadId = downloadManager.enqueue(request)
 
-            // Register receiver to trigger install when download completes
             val onComplete = object : BroadcastReceiver() {
                 override fun onReceive(ctxt: Context, intent: Intent) {
                     val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
@@ -155,10 +232,11 @@ object AppUpdater {
             }
         } catch (e: Exception) {
             e.printStackTrace()
+            openBrowserFallback(context, apkUrl)
         }
     }
 
-    private fun installApk(context: Context, file: File) {
+    fun installApk(context: Context, file: File) {
         if (!file.exists()) return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

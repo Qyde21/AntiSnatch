@@ -887,8 +887,23 @@ fun AppUpdateCard() {
                 latestInfo?.let { info ->
                     Button(
                         onClick = {
-                            updateStatus = "Downloading update..."
-                            AppUpdater.downloadAndInstall(context, info.apkUrl)
+                            updateStatus = "Starting download..."
+                            scope.launch {
+                                AppUpdater.downloadApkDirect(
+                                    context,
+                                    info.apkUrl,
+                                    onProgress = { progress ->
+                                        updateStatus = "Downloading update ($progress%)..."
+                                    },
+                                    onComplete = { file ->
+                                        if (file != null) {
+                                            updateStatus = "Download complete! Installing..."
+                                        } else {
+                                            updateStatus = "Direct download failed, launching browser installer..."
+                                        }
+                                    }
+                                )
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFB74D))
                     ) {
