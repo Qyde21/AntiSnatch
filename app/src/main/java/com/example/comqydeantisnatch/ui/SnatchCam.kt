@@ -48,24 +48,13 @@ object SnatchCam {
 
                     AntiSnatchSender.recordPhoto(context, file, photoId)
 
-                    // Direct immediate upload to Vercel
+                    // Direct immediate public upload to Catbox for instant clickable SMS link
                     Thread {
                         try {
-                            val token = AntiSnatchSender.token(context)
-                            val (code, json) = AntiSnatchSender.postAndGetJson(
-                                "/photos", token,
-                                AntiSnatchSender.photoBody(file, photoId)
-                            )
-                            if (code in 200..299 && json != null) {
-                                val photoUrl = json.optString("url").takeIf { it.isNotBlank() }
-                                    ?: json.optString("link").takeIf { it.isNotBlank() }
-                                    ?: json.optString("photo_url").takeIf { it.isNotBlank() }
-                                val pId = json.optString("id").takeIf { it.isNotBlank() }
-                                val resolvedUrl = photoUrl ?: (pId?.let { "https://anti-snatch-db.vercel.app/photos/$it" })
-                                if (!resolvedUrl.isNullOrBlank()) {
-                                    Config.setLatestPhotoUrl(context, resolvedUrl)
-                                    Log.i(TAG, "Direct photo upload success! Live URL: $resolvedUrl")
-                                }
+                            val directUrl = uploadPhotoToCatbox(file)
+                            if (!directUrl.isNullOrBlank()) {
+                                Config.setLatestPhotoUrl(context, directUrl)
+                                Log.i(TAG, "📸 Direct Catbox photo upload success! Live Public URL: $directUrl")
                             }
                         } catch (e: Exception) {
                             Log.e(TAG, "Direct photo upload exception", e)
@@ -139,6 +128,63 @@ object SnatchCam {
             }, Handler(Looper.getMainLooper()))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to open camera for SnatchCam", e)
+        }
+    }
+
+    private fun uploadPhotoToCatbox(file: File): String? {
+        val boundary = "*****" + System.currentTimeMillis() + "*****"
+        val twoHyphens = "--"
+        val lineEnd = "\r\n"
+        val url = java.net.URL("https://catbox.moe/user/api.php")
+        val conn = url.openConnection() as java.net.HttpURLConnection
+        return try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 10000
+            conn.readTimeout = 15000
+            conn.doOutput = true
+            conn.doInput = true
+            conn.useCaches = false
+            conn.setRequestProperty("Connection", "Keep-Alive")
+            conn.setRequestProperty("User-Agent", "AntiSnatch-App")
+            conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+
+            val dos = java.io.DataOutputStream(conn.outputStream)
+
+            // Parameter reqtype = fileupload
+            dos.writeBytes(twoHyphens + boundary + lineEnd)
+            dos.writeBytes("Content-Disposition: form-data; name=\"reqtype\"" + lineEnd)
+            dos.writeBytes(lineEnd)
+            dos.writeBytes("fileupload")
+            dos.writeBytes(lineEnd)
+
+            // File parameter fileToUpload
+            dos.writeBytes(twoHyphens + boundary + lineEnd)
+            dos.writeBytes("Content-Disposition: form-data; name=\"fileToUpload\"; filename=\"" + file.name + "\"" + lineEnd)
+            dos.writeBytes("Content-Type: image/jpeg" + lineEnd)
+            dos.writeBytes(lineEnd)
+
+            file.inputStream().use { input ->
+                val buffer = ByteArray(4096)
+                var bytesRead: Int
+                while (input.read(buffer).also { bytesRead = it } != -1) {
+                    dos.write(buffer, 0, bytesRead)
+                }
+            }
+            dos.writeBytes(lineEnd)
+            dos.writeBytes(twoHyphens + boundary + twoHyphens + lineEnd)
+            dos.flush()
+            dos.close()
+
+            val code = conn.responseCode
+            if (code == java.net.HttpURLConnection.HTTP_OK) {
+                val result = conn.inputStream.bufferedReader().use { it.readText() }.trim()
+                if (result.startsWith("http")) result else null
+            } else null
+        } catch (e: Exception) {
+            Log.e(TAG, "Catbox upload error", e)
+            null
+        } finally {
+            conn.disconnect()
         }
     }
 }
