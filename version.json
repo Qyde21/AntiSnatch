@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "4.1",
+  "versionCode": 6,
+  "versionName": "4.2",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 4.1: Instant live Catbox image hosting for SMS intruder photos, enhanced remote SMS command matching for Safety PINs & Remote Codes, and multi-PIN protection disarm."
+  "releaseNotes": "Version 4.2: Direct Catbox public live image link sharing for emergency SMS, enhanced photo upload speed, and performance optimizations."
 }

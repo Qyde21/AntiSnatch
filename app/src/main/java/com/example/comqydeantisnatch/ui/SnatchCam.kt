@@ -43,9 +43,6 @@ object SnatchCam {
                     Log.i(TAG, "📸 INTRUDER PHOTO CAPTURED & SAVED: ${file.absolutePath}")
                     
                     val photoId = eventId ?: "photo_$timeStamp"
-                    val localPhotoRef = "Intruder Photo Captured (${file.name})"
-                    Config.setLatestPhotoUrl(context, localPhotoRef)
-
                     AntiSnatchSender.recordPhoto(context, file, photoId)
 
                     // Direct immediate public upload to Catbox for instant clickable SMS link

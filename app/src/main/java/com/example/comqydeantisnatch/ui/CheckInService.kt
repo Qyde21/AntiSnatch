@@ -494,10 +494,10 @@ class CheckInService : Service() {
         val loc = getLastKnownLocation()
         val where = loc?.let { "https://maps.google.com/?q=${it.latitude},${it.longitude}" } ?: "Location unavailable"
         val photoUrl = Config.getLatestPhotoUrl(this)
-        val photoText = if (photoUrl.isNotBlank() && photoUrl.startsWith("http") && !photoUrl.contains("anti-snatch-db.vercel.app")) {
+        val photoText = if (photoUrl.isNotBlank() && photoUrl.startsWith("http")) {
             "\nIntruder Photo: $photoUrl"
         } else {
-            "\nIntruder Photo: Captured & Saved to Anti-Snatch App Gallery"
+            ""
         }
         val text = "🚨 Anti-Snatch Alert! Stolen device distress triggered.\nLocation: $where$photoText"
         val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java)
