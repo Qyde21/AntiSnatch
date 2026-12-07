@@ -46,6 +46,16 @@ class DecoyGuardService : AccessibilityService() {
             }
         }
 
+        // 1.5 Intrusion App Visit & Activity Logger
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            if (IntrusionLogger.isIntrusionActive(this) || Config.isDuressActive(this)) {
+                if (pkgName != packageName && pkgName != "com.android.systemui" && pkgName != lastLoggedPkg) {
+                    lastLoggedPkg = pkgName
+                    IntrusionLogger.logEvent(this, pkgName, "Intruder visited app: $pkgName")
+                }
+            }
+        }
+
         // 2. Duress Mode App Protection Shield & M-PESA/SMS Hiding Interceptor
         if (Config.isDuressActive(this)) {
             val protectedPkgs = Config.getProtectedPackages(this)
@@ -77,6 +87,8 @@ class DecoyGuardService : AccessibilityService() {
     override fun onInterrupt() {}
 
     companion object {
+        private var lastLoggedPkg: String = ""
+
         fun isEnabled(context: Context): Boolean {
             val enabled = Settings.Secure.getString(
                 context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES

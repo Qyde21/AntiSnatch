@@ -81,6 +81,18 @@
                 android:resource="@xml/decoy_guard_config" />
         </service>
 
+        <!-- Quick Settings Tile Service for Instant Arming -->
+        <service
+            android:name=".ui.AntiSnatchTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Arm Anti-Snatch"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- SMS, SIM State & Direct Boot Receiver -->
         <receiver
             android:name=".ui.AntiSnatchReceiver"

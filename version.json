@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "4.3",
+  "versionCode": 8,
+  "versionName": "4.4",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 4.3: Guaranteed live Catbox photo link delivery on every emergency SMS alert with synchronous pre-SMS upload fallback."
+  "releaseNotes": "Version 4.4: Added Intrusion App Visit & Activity Logger, Quick Settings Tile instant arming, enhanced privacy transparency, and automated launch OTA updates."
 }

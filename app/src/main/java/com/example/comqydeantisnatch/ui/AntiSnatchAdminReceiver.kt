@@ -62,6 +62,10 @@ class AntiSnatchAdminReceiver : DeviceAdminReceiver() {
         Log.w(TAG, "⚠️ Incorrect screen lock attempt #$fails")
         AntiSnatchSender.recordEvent(context, "failed_unlock", JSONObject().put("attempt", fails))
 
+        // Activate Intrusion Logging
+        IntrusionLogger.setIntrusionActive(context, true)
+        IntrusionLogger.logEvent(context, "LockScreen", "Incorrect lock screen attempt #$fails")
+
         if (fails >= 5) {
             Log.e(TAG, "🚨 5 INCORRECT LOCK SCREEN ATTEMPTS! Triggering Anti-Snatch Panic!")
             prefs.edit().putInt(PREF_LOCK_FAILS, 0).apply()

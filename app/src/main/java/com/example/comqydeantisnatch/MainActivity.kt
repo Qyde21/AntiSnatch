@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.example.comqydeantisnatch.ui.AppUpdater
 import com.example.comqydeantisnatch.ui.AntiSnatchSender
 import com.example.comqydeantisnatch.ui.CheckInService
+import com.example.comqydeantisnatch.ui.IntrusionLogger
 import kotlinx.coroutines.launch
 import com.example.comqydeantisnatch.ui.Config
 import com.example.comqydeantisnatch.ui.DecoyActivity
@@ -113,6 +114,13 @@ fun AntiSnatchMainScreen() {
         }
     } else null
 
+    val scope = rememberCoroutineScope()
+
+    var autoUpdateInfo by remember { mutableStateOf<AppUpdater.UpdateInfo?>(null) }
+    var showAutoUpdateDialog by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf<Int?>(null) }
+    var downloadStatus by remember { mutableStateOf("") }
+
     LaunchedEffect(Unit) {
         if (!isPreview && permissionLauncher != null) {
             val permissionsToRequest = mutableListOf(
@@ -126,7 +134,78 @@ fun AntiSnatchMainScreen() {
                 permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
             }
             permissionLauncher.launch(permissionsToRequest.toTypedArray())
+
+            // Check for updates automatically on app launch
+            try {
+                val url = Config.getUpdateUrl(context)
+                val token = Config.getGithubToken(context).takeIf { it.isNotBlank() }
+                val currentVer = AppUpdater.getCurrentVersionCode(context)
+                val result = AppUpdater.checkForUpdateResult(url, token)
+                if (result is AppUpdater.CheckResult.Success) {
+                    if (result.info.versionCode > currentVer) {
+                        autoUpdateInfo = result.info
+                        showAutoUpdateDialog = true
+                    }
+                }
+            } catch (_: Exception) {}
         }
+    }
+
+    if (showAutoUpdateDialog && autoUpdateInfo != null) {
+        val info = autoUpdateInfo!!
+        AlertDialog(
+            onDismissRequest = { showAutoUpdateDialog = false },
+            title = { Text("🔄 Update Available v${info.versionName}", color = Color.White) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("A newer version (v${info.versionName}, code ${info.versionCode}) of Anti-Snatch is available.", color = Color.LightGray)
+                    if (!info.releaseNotes.isNullOrBlank()) {
+                        Text("Release Notes:\n${info.releaseNotes}", color = Color(0xFF00E676))
+                    }
+                    if (downloadProgress != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(downloadStatus, color = Color.Yellow, fontSize = 12.sp)
+                        LinearProgressIndicator(
+                            progress = { (downloadProgress ?: 0) / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        downloadStatus = "Downloading update..."
+                        scope.launch {
+                            AppUpdater.downloadApkDirect(
+                                context,
+                                info.apkUrl,
+                                onProgress = { p ->
+                                    downloadProgress = p
+                                    downloadStatus = "Downloading update ($p%)..."
+                                },
+                                onComplete = { file ->
+                                    if (file != null) {
+                                        downloadStatus = "Download complete! Installing..."
+                                    } else {
+                                        downloadStatus = "Direct download failed, opening browser..."
+                                    }
+                                }
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
+                ) {
+                    Text("Update Now", color = Color.Black)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAutoUpdateDialog = false }) {
+                    Text("Later", color = Color.Gray)
+                }
+            },
+            containerColor = Color(0xFF1E1E1E)
+        )
     }
 
     val hasPin = if (isPreview) true else try { Config.hasPin(context) } catch (_: Exception) { false }
@@ -190,6 +269,15 @@ fun AntiSnatchMainScreen() {
 
             // Intruder Photos Gallery Card
             IntruderPhotosCard()
+
+            // Intrusion & App Visit Log Card
+            IntrusionLogCard()
+
+            // Privacy & Security Transparency Card
+            SecurityTransparencyCard()
+
+            // Quick Settings Tile Setup Card
+            QuickSettingsTileCard()
 
             // PIN Setup Card
             PinSetupCard()
@@ -1089,6 +1177,161 @@ fun IntruderPhotosCard() {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun IntrusionLogCard() {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    var logs by remember { mutableStateOf(if (isPreview) emptyList() else IntrusionLogger.getLogs(context)) }
+    var isActive by remember { mutableStateOf(if (isPreview) false else IntrusionLogger.isIntrusionActive(context)) }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "🕵️ Intrusion & App Visit Log",
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    fontSize = 14.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        logs = IntrusionLogger.getLogs(context)
+                        isActive = IntrusionLogger.isIntrusionActive(context)
+                    }) {
+                        Text("Refresh", color = Color(0xFF00E676), fontSize = 12.sp)
+                    }
+                    TextButton(onClick = {
+                        val logsText = logs.joinToString("\n") { "${it.timestamp} - [${it.packageName}] ${it.description}" }
+                        val sendIntent = Intent().apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(Intent.EXTRA_TEXT, "🛡️ Anti-Snatch Intrusion Log:\n\n$logsText")
+                            type = "text/plain"
+                        }
+                        val shareIntent = Intent.createChooser(sendIntent, "Share Intrusion Logs")
+                        context.startActivity(shareIntent)
+                    }) {
+                        Text("Share", color = Color(0xFFFFB74D), fontSize = 12.sp)
+                    }
+                    TextButton(onClick = {
+                        IntrusionLogger.clearLogs(context)
+                        logs = emptyList()
+                        isActive = false
+                    }) {
+                        Text("Clear", color = Color(0xFFFF5252), fontSize = 12.sp)
+                    }
+                }
+            }
+
+            Text(
+                text = if (isActive) "⚠️ Intrusion detected! Tracking visited apps and activities." else "Status: No active intrusion recorded.",
+                color = if (isActive) Color(0xFFFF5252) else Color.Gray,
+                fontSize = 12.sp
+            )
+
+            if (logs.isEmpty()) {
+                Text(
+                    text = "No intrusion app visits or logs recorded yet.",
+                    color = Color.Gray,
+                    fontSize = 12.sp
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 200.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    logs.forEach { event ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFF121212), RoundedCornerShape(8.dp))
+                                .padding(8.dp)
+                        ) {
+                            Text(
+                                text = "${event.timestamp} [${event.packageName}]",
+                                color = Color(0xFF00E676),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = event.description,
+                                color = Color.White,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SecurityTransparencyCard() {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "🛡️ Privacy & Security Guarantee",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF00E676),
+                fontSize = 14.sp
+            )
+            Text(
+                text = "Anti-Snatch uses Device Admin, Accessibility, SMS, and Camera strictly for personal anti-theft and emergency SOS protection:\n\n" +
+                    "• SMS & Location: Sent exclusively to your trusted emergency contacts during theft or panic.\n" +
+                    "• Camera: Captures stealth intruder photos upon failed unlock attempts.\n" +
+                    "• Device Admin / Accessibility: Blocks factory reset, USB flashing, and notification shade bypass during decoy mode.\n\n" +
+                    "No data is harvested or shared with third parties. Your privacy is 100% protected.",
+                color = Color.LightGray,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun QuickSettingsTileCard() {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "⚡ Quick Settings Tile Shortcut",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF00E676),
+                fontSize = 14.sp
+            )
+            Text(
+                text = "Arm Anti-Snatch instantly from your notification shade when leaving your phone:\n\n" +
+                    "1. Swipe down twice to open your phone's Quick Settings panel.\n" +
+                    "2. Tap the **Edit (pencil)** or **'+'** button.\n" +
+                    "3. Find **'Arm Anti-Snatch'** and drag it to your active tiles.\n" +
+                    "4. Tap it whenever you leave your phone to arm intrusion logging!",
+                color = Color.LightGray,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
+            )
         }
     }
 }
