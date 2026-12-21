@@ -29,14 +29,8 @@ object SnatchCam {
             val imageReader = ImageReader.newInstance(640, 480, ImageFormat.JPEG, 2)
             var activeCamera: CameraDevice? = null
 
-            var imageCount = 0
             imageReader.setOnImageAvailableListener({ reader ->
                 val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
-                imageCount++
-                if (imageCount < 2) {
-                    image.close()
-                    return@setOnImageAvailableListener
-                }
                 val buffer = image.planes[0].buffer
                 val bytes = ByteArray(buffer.remaining())
                 buffer.get(bytes)
@@ -74,32 +68,45 @@ object SnatchCam {
                 override fun onOpened(camera: CameraDevice) {
                     activeCamera = camera
                     try {
-                        val builder = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
-                        builder.addTarget(imageReader.surface)
-                        builder.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
-                        builder.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
-                        builder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+                        val previewRequestBuilder = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
+                        previewRequestBuilder.addTarget(imageReader.surface)
+                        previewRequestBuilder.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                        previewRequestBuilder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+                        previewRequestBuilder.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
 
                         val sessionCallback = object : android.hardware.camera2.CameraCaptureSession.StateCallback() {
                             override fun onConfigured(session: android.hardware.camera2.CameraCaptureSession) {
-                                // Wait 800ms for auto-exposure & auto-white-balance warm-up to prevent black photos
-                                Handler(Looper.getMainLooper()).postDelayed({
-                                    try {
-                                        session.capture(builder.build(), object : android.hardware.camera2.CameraCaptureSession.CaptureCallback() {
-                                            override fun onCaptureCompleted(
-                                                session: android.hardware.camera2.CameraCaptureSession,
-                                                request: CaptureRequest,
-                                                result: android.hardware.camera2.TotalCaptureResult
-                                            ) {
-                                                super.onCaptureCompleted(session, request, result)
-                                                try { session.close() } catch (_: Exception) {}
-                                            }
-                                        }, Handler(Looper.getMainLooper()))
-                                    } catch (e: Exception) {
-                                        Log.e(TAG, "Capture failed", e)
-                                        camera.close()
-                                    }
-                                }, 800)
+                                try {
+                                    // Start repeating preview request so auto-exposure (AE) runs and meters light
+                                    session.setRepeatingRequest(previewRequestBuilder.build(), null, Handler(Looper.getMainLooper()))
+
+                                    // After 800ms of auto-exposure metering, capture the final still image
+                                    Handler(Looper.getMainLooper()).postDelayed({
+                                        try {
+                                            val stillBuilder = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
+                                            stillBuilder.addTarget(imageReader.surface)
+                                            stillBuilder.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                                            stillBuilder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+
+                                            session.capture(stillBuilder.build(), object : android.hardware.camera2.CameraCaptureSession.CaptureCallback() {
+                                                override fun onCaptureCompleted(
+                                                    session: android.hardware.camera2.CameraCaptureSession,
+                                                    request: CaptureRequest,
+                                                    result: android.hardware.camera2.TotalCaptureResult
+                                                ) {
+                                                    super.onCaptureCompleted(session, request, result)
+                                                    try { session.close() } catch (_: Exception) {}
+                                                }
+                                            }, Handler(Looper.getMainLooper()))
+                                        } catch (e: Exception) {
+                                            Log.e(TAG, "Still capture failed", e)
+                                            camera.close()
+                                        }
+                                    }, 800)
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Repeating request failed", e)
+                                    camera.close()
+                                }
                             }
                             override fun onConfigureFailed(session: android.hardware.camera2.CameraCaptureSession) {
                                 camera.close()
