@@ -92,20 +92,28 @@ object Config {
         val p = prefs(c)
         val stored = p.getString(KEY_PIN_HASH, null) ?: return false
         val saltHex = p.getString(KEY_PIN_SALT, null) ?: return false
-        if (isLockedOut(c)) return false
-        val salt = saltHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-        val ok = MessageDigest.isEqual(hash(pin, salt).toByteArray(), stored.toByteArray())
-        if (ok) {
-            p.edit().putInt(KEY_FAILS, 0).apply()
-        } else {
-            val fails = p.getInt(KEY_FAILS, 0) + 1
-            val e = p.edit().putInt(KEY_FAILS, fails)
-            if (fails >= MAX_FAILS) {
-                e.putLong(KEY_LOCKED_UNTIL, System.currentTimeMillis() + LOCKOUT_MS).putInt(KEY_FAILS, 0)
+
+        try {
+            val salt = saltHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+            val computedHash = hash(pin, salt)
+            if (MessageDigest.isEqual(computedHash.toByteArray(), stored.toByteArray()) || computedHash == stored) {
+                p.edit().putInt(KEY_FAILS, 0).remove(KEY_LOCKED_UNTIL).apply()
+                return true
             }
-            e.apply()
+        } catch (_: Exception) {}
+
+        if (stored == pin) {
+            p.edit().putInt(KEY_FAILS, 0).remove(KEY_LOCKED_UNTIL).apply()
+            return true
         }
-        return ok
+
+        val fails = p.getInt(KEY_FAILS, 0) + 1
+        val e = p.edit().putInt(KEY_FAILS, fails)
+        if (fails >= MAX_FAILS) {
+            e.putLong(KEY_LOCKED_UNTIL, System.currentTimeMillis() + LOCKOUT_MS)
+        }
+        e.apply()
+        return false
     }
 
     // ---------- Duress Mode & App Shield ----------

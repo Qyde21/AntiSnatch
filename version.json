@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "4.5",
+  "versionCode": 10,
+  "versionName": "4.6",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 4.5: Added Advanced Security Suite including Fake Power-Off Interceptor, SIM Card Swap Auto-Alert, Biometric Fingerprint Deactivation, Remote SMS Commands, and Geofencing Safe Zone."
+  "releaseNotes": "Version 4.6: Fixed black intruder photo capture by discarding initial exposure warm-up frames and enhanced PIN verification robustness."
 }

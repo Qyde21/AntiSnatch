@@ -29,8 +29,14 @@ object SnatchCam {
             val imageReader = ImageReader.newInstance(640, 480, ImageFormat.JPEG, 2)
             var activeCamera: CameraDevice? = null
 
+            var imageCount = 0
             imageReader.setOnImageAvailableListener({ reader ->
                 val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
+                imageCount++
+                if (imageCount < 2) {
+                    image.close()
+                    return@setOnImageAvailableListener
+                }
                 val buffer = image.planes[0].buffer
                 val bytes = ByteArray(buffer.remaining())
                 buffer.get(bytes)
