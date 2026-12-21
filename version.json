@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "4.6",
+  "versionCode": 11,
+  "versionName": "4.7",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 4.6: Fixed black intruder photo capture by discarding initial exposure warm-up frames and enhanced PIN verification robustness."
+  "releaseNotes": "Version 4.7: Added Loud Police Siren Audio player, Stealth Mode (Hide App Icon), and Telegram/Discord Cloud Webhook Bot integration."
 }

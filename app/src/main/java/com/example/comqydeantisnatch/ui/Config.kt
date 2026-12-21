@@ -267,4 +267,14 @@ object Config {
         prefs(c).edit().remove("safe_zone_lat").remove("safe_zone_lon").remove("safe_zone_radius").apply()
     }
     fun isSafeZoneActive(c: Context): Boolean = getSafeZoneRadius(c) > 0f && getSafeZoneLat(c) != 0.0
+
+    // ---------- Cloud Notifier (Telegram / Discord) ----------
+    fun getTelegramToken(c: Context): String = prefs(c).getString("telegram_token", "") ?: ""
+    fun setTelegramToken(c: Context, token: String) = prefs(c).edit().putString("telegram_token", token).apply()
+
+    fun getTelegramChatId(c: Context): String = prefs(c).getString("telegram_chat_id", "") ?: ""
+    fun setTelegramChatId(c: Context, chatId: String) = prefs(c).edit().putString("telegram_chat_id", chatId).apply()
+
+    fun getDiscordWebhook(c: Context): String = prefs(c).getString("discord_webhook", "") ?: ""
+    fun setDiscordWebhook(c: Context, url: String) = prefs(c).edit().putString("discord_webhook", url).apply()
 }

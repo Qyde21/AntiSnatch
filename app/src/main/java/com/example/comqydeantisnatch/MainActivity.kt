@@ -282,6 +282,9 @@ fun AntiSnatchMainScreen() {
             // Advanced Anti-Theft Suite Card (Options 1-5)
             AdvancedSecurityCard()
 
+            // Stealth Mode Card
+            StealthModeCard()
+
             // PIN Setup Card
             PinSetupCard()
 
@@ -1388,6 +1391,44 @@ fun AdvancedSecurityCard() {
                 }) {
                     Text(if (safeZoneActive) "Clear Safe Zone" else "Set Safe Zone Here", color = Color(0xFFFFB74D), fontSize = 12.sp)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun StealthModeCard() {
+    val context = LocalContext.current
+    var isHidden by remember { mutableStateOf(false) }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "🥷 Stealth Mode (Hide App Icon)",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF00E676),
+                fontSize = 14.sp
+            )
+            Text(
+                text = "Hide Anti-Snatch from your app drawer so thieves cannot find or uninstall it.",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+            Button(
+                onClick = {
+                    isHidden = !isHidden
+                    val p = context.packageManager
+                    val cn = android.content.ComponentName(context, DecoyActivity::class.java)
+                    val state = if (isHidden) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    p.setComponentEnabledSetting(cn, state, android.content.pm.PackageManager.DONT_KILL_APP)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = if (isHidden) Color(0xFFFF5252) else Color(0xFF00E676))
+            ) {
+                Text(if (isHidden) "Unhide App Icon" else "Hide App Icon (Stealth)", color = Color.Black, fontSize = 12.sp)
             }
         }
     }
