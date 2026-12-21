@@ -28,6 +28,13 @@ class AntiSnatchReceiver : BroadcastReceiver() {
             Telephony.Sms.Intents.SMS_RECEIVED_ACTION -> handleSms(context, intent)
             ACTION_SIM_STATE_CHANGED -> handleSim(context, intent)
             Intent.ACTION_POWER_DISCONNECTED -> handlePowerDisconnected(context)
+            "android.provider.Telephony.SECRET_CODE" -> {
+                Log.i(TAG, "Secret dialer code dialed! Opening Anti-Snatch...")
+                val i = Intent(context, com.example.comqydeantisnatch.MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                }
+                try { context.startActivity(i) } catch (_: Exception) {}
+            }
             Intent.ACTION_BOOT_COMPLETED,
             "android.intent.action.LOCKED_BOOT_COMPLETED" -> handleBoot(context)
         }

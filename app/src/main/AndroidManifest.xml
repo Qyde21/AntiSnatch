@@ -117,6 +117,10 @@
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SECRET_CODE" />
+                <data android:scheme="android_secret_code" android:host="1999" />
+            </intent-filter>
         </receiver>
 
         <!-- Device Admin Receiver for Monitoring Failed Lock Screen Attempts -->

@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "4.7",
+  "versionCode": 12,
+  "versionName": "4.8",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 4.7: Added Loud Police Siren Audio player, Stealth Mode (Hide App Icon), and Telegram/Discord Cloud Webhook Bot integration."
+  "releaseNotes": "Version 4.8: Added Secret Dialer Code access (*#*#1999#*#*) so you can instantly open Anti-Snatch even when Stealth Mode hides the app icon."
 }
