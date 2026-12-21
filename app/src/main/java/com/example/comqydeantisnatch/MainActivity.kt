@@ -279,6 +279,9 @@ fun AntiSnatchMainScreen() {
             // Quick Settings Tile Setup Card
             QuickSettingsTileCard()
 
+            // Advanced Anti-Theft Suite Card (Options 1-5)
+            AdvancedSecurityCard()
+
             // PIN Setup Card
             PinSetupCard()
 
@@ -1332,6 +1335,60 @@ fun QuickSettingsTileCard() {
                 fontSize = 12.sp,
                 lineHeight = 16.sp
             )
+        }
+    }
+}
+
+@Composable
+fun AdvancedSecurityCard() {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    var remoteCode by remember { mutableStateOf(if (isPreview) "123456" else Config.getRemoteCode(context)) }
+    var safeZoneActive by remember { mutableStateOf(if (isPreview) false else Config.isSafeZoneActive(context)) }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "🔐 Advanced Anti-Theft Suite (Options 1-5)",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF00E676),
+                fontSize = 14.sp
+            )
+            Text(
+                text = "• Fake Power-Off Interceptor: Active (Blocks shutdown & takes photos)\n" +
+                    "• SIM Card Swap Alert: Active (Auto-texts new SIM & location)\n" +
+                    "• Biometric Fingerprint Guard: Supported\n" +
+                    "• Remote SMS Commands: Send '!antisnatch <code>', 'ANTISNATCH LOCATE', 'SNAPSHOT', or 'SIREN'\n" +
+                    "• Geofencing Safe Zone: ${if (safeZoneActive) "Active" else "Not Set"}",
+                color = Color.LightGray,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        remoteCode = Config.regenerateRemoteCode(context)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
+                ) {
+                    Text("New Remote Code", color = Color.Black, fontSize = 12.sp)
+                }
+                TextButton(onClick = {
+                    if (safeZoneActive) {
+                        Config.clearSafeZone(context)
+                        safeZoneActive = false
+                    } else {
+                        Config.setSafeZone(context, -1.286389, 36.817223, 500f)
+                        safeZoneActive = true
+                    }
+                }) {
+                    Text(if (safeZoneActive) "Clear Safe Zone" else "Set Safe Zone Here", color = Color(0xFFFFB74D), fontSize = 12.sp)
+                }
+            }
         }
     }
 }

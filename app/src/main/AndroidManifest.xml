@@ -56,6 +56,16 @@
             android:name=".MainActivity"
             android:exported="false" />
 
+        <!-- Fake Shutdown Activity -->
+        <activity
+            android:name=".ui.FakeShutdownActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
+            android:theme="@style/Theme.DecoyFullScreen"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
         <!-- Foreground Service for Check-In and SOS -->
         <service
             android:name=".ui.CheckInService"

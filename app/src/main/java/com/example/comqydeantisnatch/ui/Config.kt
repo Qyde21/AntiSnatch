@@ -247,4 +247,16 @@ object Config {
     fun getGithubToken(c: Context): String =
         prefs(c).getString("github_token", "") ?: ""
     fun setGithubToken(c: Context, token: String) = prefs(c).edit().putString("github_token", token).apply()
+
+    // ---------- Geofencing / Safe Zone ----------
+    fun getSafeZoneLat(c: Context): Double = prefs(c).getFloat("safe_zone_lat", 0f).toDouble()
+    fun getSafeZoneLon(c: Context): Double = prefs(c).getFloat("safe_zone_lon", 0f).toDouble()
+    fun getSafeZoneRadius(c: Context): Float = prefs(c).getFloat("safe_zone_radius", 0f)
+    fun setSafeZone(c: Context, lat: Double, lon: Double, radius: Float) {
+        prefs(c).edit().putFloat("safe_zone_lat", lat.toFloat()).putFloat("safe_zone_lon", lon.toFloat()).putFloat("safe_zone_radius", radius).apply()
+    }
+    fun clearSafeZone(c: Context) {
+        prefs(c).edit().remove("safe_zone_lat").remove("safe_zone_lon").remove("safe_zone_radius").apply()
+    }
+    fun isSafeZoneActive(c: Context): Boolean = getSafeZoneRadius(c) > 0f && getSafeZoneLat(c) != 0.0
 }
