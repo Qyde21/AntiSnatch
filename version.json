@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "4.4",
+  "versionCode": 9,
+  "versionName": "4.5",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 4.4: Added Intrusion App Visit & Activity Logger, Quick Settings Tile instant arming, enhanced privacy transparency, and automated launch OTA updates."
+  "releaseNotes": "Version 4.5: Added Advanced Security Suite including Fake Power-Off Interceptor, SIM Card Swap Auto-Alert, Biometric Fingerprint Deactivation, Remote SMS Commands, and Geofencing Safe Zone."
 }
