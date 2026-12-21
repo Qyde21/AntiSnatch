@@ -82,21 +82,24 @@ object SnatchCam {
 
                         val sessionCallback = object : android.hardware.camera2.CameraCaptureSession.StateCallback() {
                             override fun onConfigured(session: android.hardware.camera2.CameraCaptureSession) {
-                                try {
-                                    session.capture(builder.build(), object : android.hardware.camera2.CameraCaptureSession.CaptureCallback() {
-                                        override fun onCaptureCompleted(
-                                            session: android.hardware.camera2.CameraCaptureSession,
-                                            request: CaptureRequest,
-                                            result: android.hardware.camera2.TotalCaptureResult
-                                        ) {
-                                            super.onCaptureCompleted(session, request, result)
-                                            try { session.close() } catch (_: Exception) {}
-                                        }
-                                    }, Handler(Looper.getMainLooper()))
-                                } catch (e: Exception) {
-                                    Log.e(TAG, "Capture failed", e)
-                                    camera.close()
-                                }
+                                // Wait 800ms for auto-exposure & auto-white-balance warm-up to prevent black photos
+                                Handler(Looper.getMainLooper()).postDelayed({
+                                    try {
+                                        session.capture(builder.build(), object : android.hardware.camera2.CameraCaptureSession.CaptureCallback() {
+                                            override fun onCaptureCompleted(
+                                                session: android.hardware.camera2.CameraCaptureSession,
+                                                request: CaptureRequest,
+                                                result: android.hardware.camera2.TotalCaptureResult
+                                            ) {
+                                                super.onCaptureCompleted(session, request, result)
+                                                try { session.close() } catch (_: Exception) {}
+                                            }
+                                        }, Handler(Looper.getMainLooper()))
+                                    } catch (e: Exception) {
+                                        Log.e(TAG, "Capture failed", e)
+                                        camera.close()
+                                    }
+                                }, 800)
                             }
                             override fun onConfigureFailed(session: android.hardware.camera2.CameraCaptureSession) {
                                 camera.close()
