@@ -180,6 +180,13 @@ object Config {
             "com.samsung.android.messaging",
             "com.android.mms",
             "com.whatsapp",
+            "org.telegram.messenger",
+            "com.facebook.orca",
+            "com.facebook.katana",
+            "com.instagram.android",
+            "com.zhiliaoapp.musically",
+            "com.snapchat.android",
+            "com.twitter.android",
             "com.tala.co",
             "com.branch.co"
         )

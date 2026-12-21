@@ -56,24 +56,31 @@ class DecoyGuardService : AccessibilityService() {
             }
         }
 
-        // 2. Duress Mode App Protection Shield & M-PESA/SMS Hiding Interceptor
-        if (Config.isDuressActive(this)) {
+        // 2. Duress & Intrusion App Protection Shield (M-Pesa, Banking, Calls, Messaging, Facebook, Social Media)
+        if (Config.isDuressActive(this) || IntrusionLogger.isIntrusionActive(this)) {
             val protectedPkgs = Config.getProtectedPackages(this)
-            if (protectedPkgs.contains(pkgName)) {
+            val isRestricted = protectedPkgs.contains(pkgName) ||
+                pkgName.contains("bank") ||
+                pkgName.contains("mpesa") ||
+                pkgName.contains("stk") ||
+                pkgName.contains("whatsapp") ||
+                pkgName.contains("facebook") ||
+                pkgName.contains("instagram") ||
+                pkgName.contains("tiktok") ||
+                pkgName.contains("telegram") ||
+                pkgName.contains("messaging") ||
+                pkgName.contains("dialer") ||
+                pkgName.contains("telecom") ||
+                pkgName.contains("snapchat") ||
+                pkgName.contains("twitter") ||
+                pkgName.contains("loan") ||
+                pkgName.contains("safaricom")
+
+            if (isRestricted && pkgName != packageName) {
                 performGlobalAction(GLOBAL_ACTION_HOME)
-                val alertMsg = when {
-                    pkgName == "com.safaricom.mpesa.lifestyle" || pkgName == "com.android.stk" -> {
-                        val limit = Config.getFakeBalanceLimit(this)
-                        "M-PESA Error: Daily Transaction Limit Reached (Max Ksh $limit.00). Transaction Cancelled."
-                    }
-                    pkgName.contains("messaging") || pkgName.contains("mms") -> {
-                        "Messages app is restricted while system updates are pending."
-                    }
-                    else -> {
-                        "Service temporarily unavailable due to system maintenance (Code 503)."
-                    }
-                }
+                val alertMsg = "App is restricted while system update is pending."
                 android.widget.Toast.makeText(this, alertMsg, android.widget.Toast.LENGTH_LONG).show()
+                IntrusionLogger.logEvent(this, pkgName, "Blocked restricted app launch: $pkgName")
             }
         }
     }
