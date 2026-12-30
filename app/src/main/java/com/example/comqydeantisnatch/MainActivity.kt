@@ -38,6 +38,7 @@ import com.example.comqydeantisnatch.ui.AppUpdater
 import com.example.comqydeantisnatch.ui.AntiSnatchSender
 import com.example.comqydeantisnatch.ui.CheckInService
 import com.example.comqydeantisnatch.ui.IntrusionLogger
+import com.example.comqydeantisnatch.ui.StealthManager
 import kotlinx.coroutines.launch
 import com.example.comqydeantisnatch.ui.Config
 import com.example.comqydeantisnatch.ui.DecoyActivity
@@ -1414,7 +1415,7 @@ fun StealthModeCard() {
                 fontSize = 14.sp
             )
             Text(
-                text = "Hide Anti-Snatch from your app drawer so thieves cannot find or uninstall it.",
+                text = "Hide Anti-Snatch from your app drawer. When hidden, a discreet 'Android System' notification appears in your notification shade—tapping it instantly opens Anti-Snatch!",
                 color = Color.LightGray,
                 fontSize = 12.sp
             )
@@ -1425,6 +1426,11 @@ fun StealthModeCard() {
                     val cn = android.content.ComponentName(context, DecoyActivity::class.java)
                     val state = if (isHidden) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                     p.setComponentEnabledSetting(cn, state, android.content.pm.PackageManager.DONT_KILL_APP)
+                    if (isHidden) {
+                        StealthManager.showDiscreetNotification(context)
+                    } else {
+                        StealthManager.hideDiscreetNotification(context)
+                    }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = if (isHidden) Color(0xFFFF5252) else Color(0xFF00E676))
             ) {
