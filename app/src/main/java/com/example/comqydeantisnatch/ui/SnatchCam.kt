@@ -80,7 +80,7 @@ object SnatchCam {
                                     // Start repeating preview request so auto-exposure (AE) runs and meters light
                                     session.setRepeatingRequest(previewRequestBuilder.build(), null, Handler(Looper.getMainLooper()))
 
-                                    // After 800ms of auto-exposure metering, capture the final still image
+                                    // After 300ms of exposure metering, capture the final still image immediately
                                     Handler(Looper.getMainLooper()).postDelayed({
                                         try {
                                             val stillBuilder = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
@@ -102,7 +102,7 @@ object SnatchCam {
                                             Log.e(TAG, "Still capture failed", e)
                                             camera.close()
                                         }
-                                    }, 800)
+                                    }, 300)
                                 } catch (e: Exception) {
                                     Log.e(TAG, "Repeating request failed", e)
                                     camera.close()

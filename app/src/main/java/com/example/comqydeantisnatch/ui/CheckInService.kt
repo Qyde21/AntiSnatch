@@ -115,8 +115,8 @@ class CheckInService : Service() {
             val delta = kotlin.math.abs(currentAcceleration - lastAcceleration)
             accelDelta = accelDelta * 0.9f + delta // Low-pass filter smoothing
 
-            // Snatch acceleration threshold (crowded mode uses higher sensitivity delta > 10.0 m/s^2)
-            val threshold = if (crowdedEnabled) 10.0f else 14.0f
+            // Highly sensitive motion threshold for any slight fast moves (3.5 m/s^2)
+            val threshold = if (crowdedEnabled) 2.5f else 3.5f
             if (accelDelta > threshold) {
                 Log.w(TAG, "⚡ SUDDEN MOTION SNATCH DETECTED! Delta: $accelDelta")
                 triggerPanic(if (crowdedEnabled) "crowded_snatch" else "motion")

@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "5.3",
+  "versionCode": 19,
+  "versionName": "5.5",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 5.3: Added Duress PIN Setup Card to configure secondary duress PIN that instantly shields and restricts M-Pesa, banking, calls, messaging, and social media apps under duress."
+  "releaseNotes": "Version 5.5: Optimized motion sensor sensitivity (3.5 m/s²) and reduced SnatchCam capture warm-up delay to 300ms for instant photo saving."
 }
