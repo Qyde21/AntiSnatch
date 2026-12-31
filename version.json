@@ -1,6 +1,6 @@
 {
-  "versionCode": 22,
-  "versionName": "5.8",
+  "versionCode": 23,
+  "versionName": "5.9",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 5.8: Upgraded emergency SMS dispatch with robust multi-SIM (Subscription ID) support for Samsung and dual-SIM devices."
+  "releaseNotes": "Version 5.9: Added real-time Permission Status Card on main dashboard to instantly verify and grant SEND_SMS, Camera, and Location permissions."
 }

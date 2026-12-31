@@ -247,6 +247,9 @@ fun AntiSnatchMainScreen() {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Permission Status Card
+            PermissionStatusCard()
+
             // Status Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E2A1E)),
@@ -1557,6 +1560,50 @@ fun StealthModeCard() {
                 colors = ButtonDefaults.buttonColors(containerColor = if (isHidden) Color(0xFFFF5252) else Color(0xFF00E676))
             ) {
                 Text(if (isHidden) "Unhide App Icon" else "Hide App Icon (Stealth)", color = Color.Black, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun PermissionStatusCard() {
+    val context = LocalContext.current
+    val hasSms = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val hasCamera = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val hasLocation = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "🔑 Required Permissions Status",
+                fontWeight = FontWeight.Bold,
+                color = if (hasSms && hasCamera && hasLocation) Color(0xFF00E676) else Color(0xFFFF5252),
+                fontSize = 14.sp
+            )
+            Text(
+                text = "• Send SMS Permission: ${if (hasSms) "✅ Granted" else "❌ NOT GRANTED (Required for Emergency Alerts)"}\n" +
+                    "• Camera Permission: ${if (hasCamera) "✅ Granted" else "❌ NOT GRANTED (Required for Intruder Photos)"}\n" +
+                    "• Location Permission: ${if (hasLocation) "✅ Granted" else "❌ NOT GRANTED (Required for GPS Tracking)"}",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+            if (!hasSms || !hasCamera || !hasLocation) {
+                Button(
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(intent)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5252))
+                ) {
+                    Text("Grant Permissions in Settings", color = Color.White, fontSize = 12.sp)
+                }
             }
         }
     }
