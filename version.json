@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "4.9",
+  "versionCode": 14,
+  "versionName": "5.0",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 4.9: Replaced dialer USSD code with a reliable discreet 'Android System' notification in the notification shade to instantly access Anti-Snatch when Stealth Mode hides the app icon on Samsung and Android devices."
+  "releaseNotes": "Version 5.0: Enhanced Intruder Photos card to remain permanently visible with live Refresh controls and clear empty states, plus all advanced anti-theft security suites."
 }

@@ -1107,34 +1107,52 @@ fun IntruderPhotosCard() {
         }
     }
 
-    if (photoFiles.isNotEmpty()) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "📸 Captured Intruder Photos (${photoFiles.size})",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold
-                    )
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "📸 Captured Intruder Photos (${photoFiles.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = {
-                        photoFiles.forEach { it.delete() }
-                        photoFiles = emptyList()
-                        Toast.makeText(context, "All intruder photos cleared", Toast.LENGTH_SHORT).show()
+                        photoFiles = try {
+                            context.filesDir?.listFiles { _, name -> name.startsWith("snatch_cam_") && name.endsWith(".jpg") }
+                                ?.sortedByDescending { it.lastModified() } ?: emptyList()
+                        } catch (_: Exception) { emptyList() }
                     }) {
-                        Text("Clear All", color = Color(0xFFFF5252))
+                        Text("Refresh", color = Color(0xFF00E676), fontSize = 12.sp)
+                    }
+                    if (photoFiles.isNotEmpty()) {
+                        TextButton(onClick = {
+                            photoFiles.forEach { it.delete() }
+                            photoFiles = emptyList()
+                            Toast.makeText(context, "All intruder photos cleared", Toast.LENGTH_SHORT).show()
+                        }) {
+                            Text("Clear", color = Color(0xFFFF5252), fontSize = 12.sp)
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
 
+            if (photoFiles.isEmpty()) {
+                Text(
+                    text = "No intruder photos captured yet. Photos appear here automatically when unauthorized access or failed unlocks occur.",
+                    color = Color.Gray,
+                    fontSize = 12.sp
+                )
+            } else {
                 photoFiles.take(5).forEach { file ->
                     val bitmap = remember(file) {
                         try {
