@@ -490,38 +490,58 @@ class CheckInService : Service() {
 
     private fun sendEmergencySmsWithLocation() {
         val numbers = Config.getTrustedNumbers(this)
-        if (numbers.isEmpty()) { Log.w(TAG, "No trusted numbers configured for emergency SMS"); return }
+        if (numbers.isEmpty()) { 
+            Log.w(TAG, "No trusted numbers configured for emergency SMS") 
+        }
+
         val loc = getLastKnownLocation()
         val where = loc?.let { "https://maps.google.com/?q=${it.latitude},${it.longitude}" } ?: "Location unavailable"
         
         var photoUrl = Config.getLatestPhotoUrl(this)
-        if (photoUrl.isBlank() || !photoUrl.startsWith("http")) {
-            val latestPhotoFile = filesDir.listFiles { _, name -> name.startsWith("snatch_cam_") && name.endsWith(".jpg") }
-                ?.maxByOrNull { it.lastModified() }
-            if (latestPhotoFile != null) {
-                try {
-                    val catboxUrl = SnatchCam.uploadPhotoToCatbox(latestPhotoFile)
-                    if (!catboxUrl.isNullOrBlank()) {
-                        photoUrl = catboxUrl
-                        Config.setLatestPhotoUrl(this, catboxUrl)
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Catbox sync upload in SMS failed", e)
+        val latestPhotoFile = filesDir.listFiles { _, name -> name.startsWith("snatch_cam_") && name.endsWith(".jpg") }
+            ?.maxByOrNull { it.lastModified() }
+
+        if ((photoUrl.isBlank() || !photoUrl.startsWith("http")) && latestPhotoFile != null) {
+            try {
+                val catboxUrl = SnatchCam.uploadPhotoToCatbox(latestPhotoFile)
+                if (!catboxUrl.isNullOrBlank()) {
+                    photoUrl = catboxUrl
+                    Config.setLatestPhotoUrl(this, catboxUrl)
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "Catbox sync upload in SMS failed", e)
             }
         }
+
         val photoText = if (photoUrl.isNotBlank() && photoUrl.startsWith("http")) {
             "\nIntruder Photo: $photoUrl"
         } else {
-            "\nIntruder Photo: Saved locally in Anti-Snatch App"
+            "\nIntruder Photo: Saved locally"
         }
         val text = "🚨 Anti-Snatch Alert! Stolen device distress triggered.\nLocation: $where$photoText"
+
+        // Also notify via Telegram / Discord bot if configured
+        try {
+            CloudNotifier.notifyAll(this, text, latestPhotoFile)
+        } catch (_: Exception) {}
+
+        if (numbers.isEmpty()) return
+
+        val hasSmsPerm = androidx.core.content.ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.SEND_SMS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+        if (!hasSmsPerm) {
+            Log.e(TAG, "CRITICAL: SEND_SMS permission is not granted! Cannot send emergency SMS.")
+            return
+        }
+
         val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java)
                   else @Suppress("DEPRECATION") SmsManager.getDefault()
         for (to in numbers) {
             try {
                 sms.sendMultipartTextMessage(to, null, sms.divideMessage(text), null, null)
-                Log.i(TAG, "Emergency SMS sent to $to: $text")
+                Log.i(TAG, "Emergency SMS successfully sent to $to: $text")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to send SMS to $to", e)
             }

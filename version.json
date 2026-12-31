@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "5.5",
+  "versionCode": 20,
+  "versionName": "5.6",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 5.5: Optimized motion sensor sensitivity (3.5 m/s²) and reduced SnatchCam capture warm-up delay to 300ms for instant photo saving."
+  "releaseNotes": "Version 5.6: Added explicit runtime SEND_SMS permission verification and Catbox live photo linking in emergency SMS alerts."
 }
