@@ -51,6 +51,16 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // Ensure DecoyActivity (launcher icon component) is always enabled on startup
+        try {
+            val pm = packageManager
+            val cn = android.content.ComponentName(this, DecoyActivity::class.java)
+            if (pm.getComponentEnabledSetting(cn) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            }
+        } catch (_: Exception) {}
+
         setContent {
             AntiSnatchTheme {
                 AntiSnatchMainScreen()

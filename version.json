@@ -1,6 +1,6 @@
 {
-  "versionCode": 14,
-  "versionName": "5.0",
+  "versionCode": 15,
+  "versionName": "5.1",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 5.0: Enhanced Intruder Photos card to remain permanently visible with live Refresh controls and clear empty states, plus all advanced anti-theft security suites."
+  "releaseNotes": "Version 5.1: Added automatic component enablement safeguard on startup so the app opens reliably even if Stealth Mode was previously toggled."
 }
