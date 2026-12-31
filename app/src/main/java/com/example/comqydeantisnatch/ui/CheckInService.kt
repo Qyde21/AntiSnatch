@@ -134,8 +134,8 @@ class CheckInService : Service() {
             sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
             accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
             accelerometer?.let {
-                sensorManager?.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_GAME)
-                Log.i(TAG, "Motion Snatch Sensor registered successfully.")
+                sensorManager?.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_UI)
+                Log.i(TAG, "Motion Snatch Sensor registered successfully with SENSOR_DELAY_UI.")
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register motion sensor", e)

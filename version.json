@@ -1,6 +1,6 @@
 {
-  "versionCode": 23,
-  "versionName": "5.9",
+  "versionCode": 24,
+  "versionName": "6.0",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 5.9: Added real-time Permission Status Card on main dashboard to instantly verify and grant SEND_SMS, Camera, and Location permissions."
+  "releaseNotes": "Version 6.0: Upgraded motion sensor to SENSOR_DELAY_UI and added Battery Optimization Exemption Card to prevent Samsung battery saver from killing background motion detection."
 }

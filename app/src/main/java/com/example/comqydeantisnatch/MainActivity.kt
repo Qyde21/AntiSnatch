@@ -250,6 +250,9 @@ fun AntiSnatchMainScreen() {
             // Permission Status Card
             PermissionStatusCard()
 
+            // Battery Optimization Card for Motion Sensor
+            BatteryOptimizationCard()
+
             // Status Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E2A1E)),
@@ -1560,6 +1563,49 @@ fun StealthModeCard() {
                 colors = ButtonDefaults.buttonColors(containerColor = if (isHidden) Color(0xFFFF5252) else Color(0xFF00E676))
             ) {
                 Text(if (isHidden) "Unhide App Icon" else "Hide App Icon (Stealth)", color = Color.Black, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun BatteryOptimizationCard() {
+    val context = LocalContext.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "🔋 Background Motion Sensor & Battery Saver",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF00E676),
+                fontSize = 14.sp
+            )
+            Text(
+                text = "Samsung and Android battery savers often kill background motion sensors when your screen is locked. Tap below to exempt Anti-Snatch so motion detection stays 100% active 24/7.",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+            Button(
+                onClick = {
+                    try {
+                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(intent)
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
+            ) {
+                Text("Disable Battery Restrictions for Motion Sensor", color = Color.Black, fontSize = 12.sp)
             }
         }
     }
