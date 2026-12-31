@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "5.1",
+  "versionCode": 17,
+  "versionName": "5.3",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 5.1: Added automatic component enablement safeguard on startup so the app opens reliably even if Stealth Mode was previously toggled."
+  "releaseNotes": "Version 5.3: Added Duress PIN Setup Card to configure secondary duress PIN that instantly shields and restricts M-Pesa, banking, calls, messaging, and social media apps under duress."
 }

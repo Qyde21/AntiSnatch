@@ -39,6 +39,7 @@ import com.example.comqydeantisnatch.ui.AntiSnatchSender
 import com.example.comqydeantisnatch.ui.CheckInService
 import com.example.comqydeantisnatch.ui.IntrusionLogger
 import com.example.comqydeantisnatch.ui.StealthManager
+import com.example.comqydeantisnatch.ui.SnatchCam
 import kotlinx.coroutines.launch
 import com.example.comqydeantisnatch.ui.Config
 import com.example.comqydeantisnatch.ui.DecoyActivity
@@ -298,6 +299,9 @@ fun AntiSnatchMainScreen() {
 
             // PIN Setup Card
             PinSetupCard()
+
+            // Duress PIN Setup Card (Stealth App Shield)
+            DuressPinSetupCard()
 
             // Device Admin Setup Card for 5 Failed Screen Lock Attempts & Lipa Mdogo Mdogo Anti-Flash Shield
             val isAdminActive = if (isPreview) true else try {
@@ -1162,6 +1166,22 @@ fun IntruderPhotosCard() {
                     color = Color.Gray,
                     fontSize = 12.sp
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        SnatchCam.captureIntruderPhoto(context, "test_snapshot")
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                            photoFiles = try {
+                                context.filesDir?.listFiles { _, name -> name.startsWith("snatch_cam_") && name.endsWith(".jpg") }
+                                    ?.sortedByDescending { it.lastModified() } ?: emptyList()
+                            } catch (_: Exception) { emptyList() }
+                            Toast.makeText(context, "Test photo captured!", Toast.LENGTH_SHORT).show()
+                        }, 1500)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
+                ) {
+                    Text("Take Test Photo Now", color = Color.Black, fontSize = 12.sp)
+                }
             } else {
                 photoFiles.take(5).forEach { file ->
                     val bitmap = remember(file) {
@@ -1420,6 +1440,80 @@ fun AdvancedSecurityCard() {
                 }) {
                     Text(if (safeZoneActive) "Clear Safe Zone" else "Set Safe Zone Here", color = Color(0xFFFFB74D), fontSize = 12.sp)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun DuressPinSetupCard() {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    var duressPinInput by remember { mutableStateOf("") }
+    var hasDuress by remember { mutableStateOf(if (isPreview) false else Config.hasDuressPin(context)) }
+    var statusMessage by remember { mutableStateOf("") }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "🚨 Duress PIN Setup (Stealth App Shield)",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFFF5252),
+                fontSize = 14.sp
+            )
+            Text(
+                text = "Set a secondary Duress PIN. If you are forced to unlock your phone by an attacker, entering this PIN quietly triggers Duress Mode—blocking M-Pesa, banking, calls, messaging, and social media with fake system errors.",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+
+            OutlinedTextField(
+                value = duressPinInput,
+                onValueChange = { duressPinInput = it },
+                label = { Text("Enter Duress PIN (4-8 digits)", color = Color.Gray) },
+                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        if (duressPinInput.length in 4..8 && duressPinInput.all(Char::isDigit)) {
+                            val success = Config.setDuressPin(context, duressPinInput)
+                            if (success) {
+                                hasDuress = true
+                                statusMessage = "Duress PIN saved successfully!"
+                                duressPinInput = ""
+                            } else {
+                                statusMessage = "Failed to save Duress PIN."
+                            }
+                        } else {
+                            statusMessage = "PIN must be 4 to 8 digits."
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5252))
+                ) {
+                    Text("Save Duress PIN", color = Color.White, fontSize = 12.sp)
+                }
+
+                if (hasDuress) {
+                    TextButton(onClick = {
+                        context.getSharedPreferences(Config.PREF_NAME, android.content.Context.MODE_PRIVATE).edit().remove("duress_pin_hash").remove("duress_pin_salt").apply()
+                        hasDuress = false
+                        statusMessage = "Duress PIN cleared."
+                    }) {
+                        Text("Remove Duress PIN", color = Color.Gray, fontSize = 12.sp)
+                    }
+                }
+            }
+
+            if (statusMessage.isNotBlank()) {
+                Text(text = statusMessage, color = Color(0xFF00E676), fontSize = 12.sp)
             }
         }
     }
