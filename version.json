@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "5.7",
+  "versionCode": 22,
+  "versionName": "5.8",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 5.7: Upgraded SnatchCam with bulletproof legacy Camera 1 capture engine to eliminate black intruder photos on Samsung devices."
+  "releaseNotes": "Version 5.8: Upgraded emergency SMS dispatch with robust multi-SIM (Subscription ID) support for Samsung and dual-SIM devices."
 }

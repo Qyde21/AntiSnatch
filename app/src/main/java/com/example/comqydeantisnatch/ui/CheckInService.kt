@@ -536,14 +536,44 @@ class CheckInService : Service() {
             return
         }
 
-        val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java)
-                  else @Suppress("DEPRECATION") SmsManager.getDefault()
         for (to in numbers) {
+            sendSmsToNumber(this, to, text)
+        }
+    }
+
+    private fun sendSmsToNumber(context: Context, phoneNumber: String, message: String) {
+        try {
+            val smsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                context.getSystemService(SmsManager::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                SmsManager.getDefault()
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+                try {
+                    val subId = android.telephony.SubscriptionManager.getDefaultSmsSubscriptionId()
+                    if (subId != android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                        val subSmsMgr = smsManager.createForSubscriptionId(subId)
+                        subSmsMgr.sendMultipartTextMessage(phoneNumber, null, subSmsMgr.divideMessage(message), null, null)
+                        Log.i(TAG, "SMS successfully sent via Subscription ID $subId to $phoneNumber")
+                        return
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "SubId sms manager failed, falling back to default", e)
+                }
+            }
+
+            smsManager.sendMultipartTextMessage(phoneNumber, null, smsManager.divideMessage(message), null, null)
+            Log.i(TAG, "SMS successfully sent via default SmsManager to $phoneNumber")
+        } catch (e: Exception) {
+            Log.e(TAG, "Primary SMS dispatch failed, trying sendTextMessage", e)
             try {
-                sms.sendMultipartTextMessage(to, null, sms.divideMessage(text), null, null)
-                Log.i(TAG, "Emergency SMS successfully sent to $to: $text")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to send SMS to $to", e)
+                val smsManager = SmsManager.getDefault()
+                smsManager.sendTextMessage(phoneNumber, null, message, null, null)
+                Log.i(TAG, "SMS successfully sent via sendTextMessage fallback to $phoneNumber")
+            } catch (ex: Exception) {
+                Log.e(TAG, "All SMS dispatch methods failed for $phoneNumber", ex)
             }
         }
     }
