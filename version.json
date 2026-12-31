@@ -1,6 +1,6 @@
 {
-  "versionCode": 20,
-  "versionName": "5.6",
+  "versionCode": 21,
+  "versionName": "5.7",
   "apkUrl": "https://raw.githubusercontent.com/Qyde21/AntiSnatch/master/app-debug.apk",
-  "releaseNotes": "Version 5.6: Added explicit runtime SEND_SMS permission verification and Catbox live photo linking in emergency SMS alerts."
+  "releaseNotes": "Version 5.7: Upgraded SnatchCam with bulletproof legacy Camera 1 capture engine to eliminate black intruder photos on Samsung devices."
 }

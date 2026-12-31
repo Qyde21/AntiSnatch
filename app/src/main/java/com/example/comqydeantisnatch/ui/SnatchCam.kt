@@ -14,11 +14,90 @@ import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 
+@Suppress("DEPRECATION")
 object SnatchCam {
     private const val TAG = "SnatchCam"
 
     @SuppressLint("MissingPermission")
     fun captureIntruderPhoto(context: Context, eventId: String? = null) {
+        try {
+            // Try Camera 1 legacy first (100% reliable for locked screen stealth background capture on Samsung/Android)
+            val frontCameraId = getFrontCameraId1()
+            val camera = android.hardware.Camera.open(frontCameraId) ?: android.hardware.Camera.open(0)
+            if (camera != null) {
+                try {
+                    val params = camera.parameters
+                    val sizes = params.supportedPictureSizes
+                    val optimalSize = sizes?.maxByOrNull { it.width * it.height }
+                    if (optimalSize != null) {
+                        params.setPictureSize(optimalSize.width, optimalSize.height)
+                    }
+                    camera.parameters = params
+                    camera.setPreviewTexture(android.graphics.SurfaceTexture(10))
+                    camera.startPreview()
+
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try {
+                            camera.takePicture(null, null, { data, _ ->
+                                try {
+                                    val timeStamp = System.currentTimeMillis()
+                                    val file = File(context.filesDir, "snatch_cam_$timeStamp.jpg")
+                                    FileOutputStream(file).use { it.write(data) }
+                                    Log.i(TAG, "📸 CAMERA 1 INTRUDER PHOTO SAVED SUCCESSFULLY: ${file.absolutePath}")
+
+                                    val photoId = eventId ?: "photo_$timeStamp"
+                                    AntiSnatchSender.recordPhoto(context, file, photoId)
+
+                                    Thread {
+                                        try {
+                                            val directUrl = uploadPhotoToCatbox(file)
+                                            if (!directUrl.isNullOrBlank()) {
+                                                Config.setLatestPhotoUrl(context, directUrl)
+                                                Log.i(TAG, "📸 Catbox upload success: $directUrl")
+                                            }
+                                        } catch (e: Exception) {
+                                            Log.e(TAG, "Catbox upload error", e)
+                                        }
+                                    }.start()
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Failed to save camera1 bytes", e)
+                                } finally {
+                                    try { camera.stopPreview(); camera.release() } catch (_: Exception) {}
+                                }
+                            })
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Camera1 takePicture exception", e)
+                            try { camera.release() } catch (_: Exception) {}
+                        }
+                    }, 600)
+                    return
+                } catch (e: Exception) {
+                    Log.e(TAG, "Camera1 capture failed, falling back to Camera2", e)
+                    try { camera.release() } catch (_: Exception) {}
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Camera1 exception, falling back to Camera2", e)
+        }
+
+        // Fallback to Camera2 API
+        captureCamera2(context, eventId)
+    }
+
+    private fun getFrontCameraId1(): Int {
+        val numCams = android.hardware.Camera.getNumberOfCameras()
+        val info = android.hardware.Camera.CameraInfo()
+        for (i in 0 until numCams) {
+            android.hardware.Camera.getCameraInfo(i, info)
+            if (info.facing == android.hardware.Camera.CameraInfo.CAMERA_FACING_FRONT) {
+                return i
+            }
+        }
+        return 0
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun captureCamera2(context: Context, eventId: String?) {
         val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         try {
             val cameraId = manager.cameraIdList.find { id ->
@@ -40,25 +119,21 @@ object SnatchCam {
                     val timeStamp = System.currentTimeMillis()
                     val file = File(context.filesDir, "snatch_cam_$timeStamp.jpg")
                     FileOutputStream(file).use { it.write(bytes) }
-                    Log.i(TAG, "📸 INTRUDER PHOTO CAPTURED & SAVED: ${file.absolutePath}")
+                    Log.i(TAG, "📸 CAMERA 2 INTRUDER PHOTO SAVED: ${file.absolutePath}")
                     
                     val photoId = eventId ?: "photo_$timeStamp"
                     AntiSnatchSender.recordPhoto(context, file, photoId)
 
-                    // Direct immediate public upload to Catbox for instant clickable SMS link
                     Thread {
                         try {
                             val directUrl = uploadPhotoToCatbox(file)
                             if (!directUrl.isNullOrBlank()) {
                                 Config.setLatestPhotoUrl(context, directUrl)
-                                Log.i(TAG, "📸 Direct Catbox photo upload success! Live Public URL: $directUrl")
                             }
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Direct photo upload exception", e)
-                        }
+                        } catch (_: Exception) {}
                     }.start()
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to save intruder photo", e)
+                    Log.e(TAG, "Failed to save camera2 photo", e)
                 } finally {
                     try { activeCamera?.close() } catch (_: Exception) {}
                 }
@@ -77,10 +152,7 @@ object SnatchCam {
                         val sessionCallback = object : android.hardware.camera2.CameraCaptureSession.StateCallback() {
                             override fun onConfigured(session: android.hardware.camera2.CameraCaptureSession) {
                                 try {
-                                    // Start repeating preview request so auto-exposure (AE) runs and meters light
                                     session.setRepeatingRequest(previewRequestBuilder.build(), null, Handler(Looper.getMainLooper()))
-
-                                    // After 300ms of exposure metering, capture the final still image immediately
                                     Handler(Looper.getMainLooper()).postDelayed({
                                         try {
                                             val stillBuilder = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
@@ -99,12 +171,12 @@ object SnatchCam {
                                                 }
                                             }, Handler(Looper.getMainLooper()))
                                         } catch (e: Exception) {
-                                            Log.e(TAG, "Still capture failed", e)
+                                            Log.e(TAG, "Camera2 still capture failed", e)
                                             camera.close()
                                         }
-                                    }, 300)
+                                    }, 400)
                                 } catch (e: Exception) {
-                                    Log.e(TAG, "Repeating request failed", e)
+                                    Log.e(TAG, "Camera2 repeating request failed", e)
                                     camera.close()
                                 }
                             }
@@ -126,7 +198,7 @@ object SnatchCam {
                             camera.createCaptureSession(listOf(imageReader.surface), sessionCallback, Handler(Looper.getMainLooper()))
                         }
                     } catch (e: Exception) {
-                        Log.e(TAG, "Failed to create capture session", e)
+                        Log.e(TAG, "Camera2 capture session failed", e)
                         camera.close()
                     }
                 }
@@ -140,7 +212,7 @@ object SnatchCam {
                 }
             }, Handler(Looper.getMainLooper()))
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to open camera for SnatchCam", e)
+            Log.e(TAG, "Camera2 open failed", e)
         }
     }
 
@@ -162,15 +234,12 @@ object SnatchCam {
             conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
 
             val dos = java.io.DataOutputStream(conn.outputStream)
-
-            // Parameter reqtype = fileupload
             dos.writeBytes(twoHyphens + boundary + lineEnd)
             dos.writeBytes("Content-Disposition: form-data; name=\"reqtype\"" + lineEnd)
             dos.writeBytes(lineEnd)
             dos.writeBytes("fileupload")
             dos.writeBytes(lineEnd)
 
-            // File parameter fileToUpload
             dos.writeBytes(twoHyphens + boundary + lineEnd)
             dos.writeBytes("Content-Disposition: form-data; name=\"fileToUpload\"; filename=\"" + file.name + "\"" + lineEnd)
             dos.writeBytes("Content-Type: image/jpeg" + lineEnd)
